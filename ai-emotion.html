@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 情绪系统诊断 · 灰区战争 0.5.2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1214;--pane:#15191c;--card:#1b2125;--line:#2b3339;--txt:#d8dde0;--dim:#8a969e;--gold:#c8a24a;--green:#4a8f6a;--red:#b4574a}
+body{background:var(--bg);color:var(--txt);font:13.5px/1.75 "Microsoft YaHei","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-decoration:none}
+#top{position:sticky;top:0;z-index:9;height:50px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:#12171a}
+#top h1{font-size:14.5px;font-weight:600;color:#e8ecee;letter-spacing:.4px}
+#top .ver{font-size:11px;color:var(--dim);border:1px solid var(--line);padding:1px 7px;border-radius:9px}
+#top .back{margin-left:auto;font-size:11.5px;color:var(--gold);border:1px solid #3a3428;background:#1e262b;padding:4px 11px;border-radius:6px}
+#top .back:hover{background:#252f35}
+main{max-width:940px;margin:0 auto;padding:34px 26px 30px}
+h2{font-size:17px;font-weight:600;color:#f0f3f5;margin:38px 0 6px;padding-left:11px;border-left:3px solid var(--gold)}
+h2:first-child{margin-top:0}
+h3{font-size:14px;color:#dfe6ea;margin:22px 0 8px}
+p{margin:9px 0;color:#c9d1d6}
+.lead{color:var(--dim);font-size:12.5px;margin-bottom:22px;letter-spacing:.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:14px 0}
+.card.warn{border-color:#4a3a2c;background:#1d1a16}
+.card.ok{border-color:#2c4034;background:#161d1a}
+ul{margin:8px 0 8px 18px}
+li{margin:5px 0;color:#c9d1d6}
+li b{color:#f0f3f5;font-weight:600}
+.num{color:var(--gold);font-weight:600}
+.bad{color:var(--red)}
+.good{color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}
+th{text-align:left;color:#8a969e;font-weight:500;font-size:11.5px;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line);background:#161b1e}
+td{padding:8px 10px;border-bottom:1px solid #222a2f;vertical-align:top}
+tr:hover td{background:#181e22}
+td.id{font-family:Consolas,Menlo,monospace;font-size:12px;color:#cfd8dd}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:#9fb0b8}
+.t-ok{border-color:#31543f;color:#6fbf8d;background:#152019}
+.t-no{border-color:#573427;color:#d4887a;background:#1e1614}
+.t-n{border-color:#3c3a2f;color:#b9a97a;background:#1c1a14}
+code,pre{font-family:Consolas,Menlo,monospace}
+pre{background:#0b0e10;border:1px solid #20272c;border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:11.5px;line-height:1.8;color:#9fb2bb;margin:12px 0}
+pre b{color:#d3b06a;font-weight:400}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:12.5px;margin:10px 0}
+.kv span:first-child{color:#7d8b93}
+.flow{margin:16px 0;display:flex;flex-direction:column;gap:0}
+.step{background:#161b1e;border:1px solid var(--line);border-radius:6px;padding:10px 14px;display:flex;gap:10px;align-items:baseline}
+.step .n{color:var(--gold);font-size:11px;min-width:18px}
+.step .t{color:#dfe6ea;font-size:12.5px}
+.step .d{color:#7e8c94;font-size:11.5px;margin-left:auto;text-align:right}
+.arrow{text-align:center;color:#3d474d;font-size:11px;padding:3px 0}
+.q{color:#5d6b73;font-size:11.5px;border-top:1px solid #233029;padding-top:14px;margin-top:34px;letter-spacing:.04em}
+@media(max-width:640px){main{padding:22px 14px}.kv{grid-template-columns:1fr}table{font-size:11.5px}}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <h1>AI 情绪系统诊断</h1><span class="ver">GZW 0.5.2.0</span>
+  <span class="ver" style="border-color:#3a3428;color:#b9a97a">数据层取证</span>
+  <a class="back" href="index.html">← 回数据台</a>
+</div>
+
+<main>
+
+<p class="lead">灰区战争 0.5.2 · 基于客户端资源包解包，不含任何推测性数值。所有结论均可按第七节的路径与偏移自行复核。</p>
+
+<h2>一、三条结论</h2>
+
+<div class="card">
+<ul>
+<li><b>AI 有炮。</b>20 个 AI 角色里有两个专职迫击炮位：<code>AI.Role.Guard.Mortar</code> 与 <code>AI.Role.GuardBetter.Mortar</code>。不是"玩家专属"，是角色表里明写的守卫生职。</li>
+<li><b>7 个覆写标签，情绪只占 2 条。</b><code>DT_AIRoleOverride</code> 里一共 7 个标签：外观 1 个、情绪 2 个、装备 4 个。真正能调情绪的参数，只有 <code>Emotion.Anger</code> 和 <code>Emotion.Calm</code>。</li>
+<li><b>黑板上根本没有 Calm 这个键。</b>黑板里列出的情绪键是 Anger、Fear、Surprise、Joy、Sadness 五个，<strong>没有 Calm</strong>。也就是说覆写表里的 <code>Emotion.Calm</code> 这一行，找不到对应的落点。</li>
+</ul>
+</div>
+
+<h2>二、角色表：20 个位，两个炮位</h2>
+
+<p>从 <code>DT_AIRoles</code> 读出的完整标签串（原文连写，此处按前缀拆开）：</p>
+
+<table>
+<tr><th style="width:34px">#</th><th>角色标签</th><th style="width:120px">类别</th><th style="width:180px">备注</th></tr>
+<tr><td class="id">1</td><td class="id">AI.Role.AnimTest</td><td><span class="tag t-n">测试</span></td><td><span>动作测试位，开发残留</span></td></tr>
+<tr><td class="id">2</td><td class="id">AI.Role.Bodyguard</td><td><span>近卫</span></td><td><span>贴身护卫</span></td></tr>
+<tr><td class="id">3</td><td class="id">AI.Role.Boss</td><td><span>头目</span></td><td><span>阵营首领</span></td></tr>
+<tr><td class="id">4</td><td class="id">AI.Role.Follower</td><td><span>随从</span></td><td><span>跟随型</span></td></tr>
+<tr><td class="id">5</td><td class="id">AI.Role.Guard</td><td><span>守卫</span></td><td><span>基础驻守</span></td></tr>
+<tr><td class="id">6</td><td class="id">AI.Role.Guard.Area</td><td><span>守卫</span></td><td><span>区域巡逻</span></td></tr>
+<tr><td class="id">7</td><td class="id">AI.Role.Guard.Location</td><td><span>守卫</span></td><td><span>定点驻守</span></td></tr>
+<tr><td class="id">8</td><td class="id" style="color:#d9a86a">AI.Role.Guard.Mortar</td><td><span class="tag t-n">炮位</span></td><td><span class="bad">迫击炮守卫</span></td></tr>
+<tr><td class="id">9</td><td class="id">AI.Role.GuardBetter</td><td><span>精锐</span></td><td><span>强化守卫</span></td></tr>
+<tr><td class="id">10</td><td class="id">AI.Role.GuardBetter.Area</td><td><span>精锐</span></td><td><span>强化区域</span></td></tr>
+<tr><td class="id">11</td><td class="id">AI.Role.GuardBetter.Location</td><td><span>精锐</span></td><td><span>强化定点</span></td></tr>
+<tr><td class="id">12</td><td class="id" style="color:#d9a86a">AI.Role.GuardBetter.Mortar</td><td><span class="tag t-n">炮位</span></td><td><span class="bad">精锐迫击炮</span></td></tr>
+<tr><td class="id">13</td><td class="id">AI.Role.Hunter</td><td><span>猎手</span></td><td><span>主动搜猎</span></td></tr>
+<tr><td class="id">14</td><td class="id">AI.Role.LivingWorld.PatrolTest</td><td><span class="tag t-n">测试</span></td><td><span>动态世界巡逻测试</span></td></tr>
+<tr><td class="id">15</td><td class="id">AI.Role.LivingWorld.SpawnTest</td><td><span class="tag t-n">测试</span></td><td><span>动态世界生成测试</span></td></tr>
+<tr><td class="id">16</td><td class="id">AI.Role.Patrol</td><td><span>巡逻</span></td><td><span>路线巡逻</span></td></tr>
+<tr><td class="id">17</td><td class="id">AI.Role.PatrolBetter</td><td><span>巡逻</span></td><td><span>强化巡逻</span></td></tr>
+<tr><td class="id">18</td><td class="id">AI.Role.Scav</td><td><span>散兵</span></td><td><span>拾荒者</span></td></tr>
+<tr><td class="id">19</td><td class="id">AI.Role.Sergeant</td><td><span>军官</span></td><td><span>士官，带外观覆写</span></td></tr>
+<tr><td class="id">20</td><td class="id">AI.Role.Sniper</td><td><span>远程</span></td><td><span>狙击手</span></td></tr>
+</table>
+
+<p>20 个位里：<b>3 个是测试位</b>（AnimTest / PatrolTest / SpawnTest）、<b>2 个是炮位</b>。也就是说实际参与游玩的常规角色是 15 个左右，其中两个还能拉炮。</p>
+
+<h2>三、覆写表：7 个标签，情绪只剩 2 条</h2>
+
+<table>
+<tr><th>标签</th><th style="width:100px">类别</th><th style="width:200px">黑板里有没有对应键</th><th style="width:90px">状态</th></tr>
+<tr><td class="id">Appearance.Sergeant</td><td><span>外观</span></td><td><span>不涉及情绪</span></td><td><span class="tag t-no">非情绪</span></td></tr>
+<tr><td class="id">Emotion.Anger</td><td><span>情绪</span></td><td><span class="good">有 Anger 键</span></td><td><span class="tag t-ok">已落键</span></td></tr>
+<tr><td class="id">Emotion.Calm</td><td><span>情绪</span></td><td><span class="bad">黑板无 Calm 键</span></td><td><span class="tag t-no">找不到落点</span></td></tr>
+<tr><td class="id">Equip.Interior</td><td><span>装备</span></td><td><span>室内装备组</span></td><td><span class="tag t-no">非情绪</span></td></tr>
+<tr><td class="id">Equip.LongRange</td><td><span>装备</span></td><td><span>远程装备组</span></td><td><span class="tag t-no">非情绪</span></td></tr>
+<tr><td class="id">Equip.Sergeant</td><td><span>装备</span></td><td><span>士官装备组</span></td><td><span class="tag t-no">非情绪</span></td></tr>
+<tr><td class="id">Equip.ShortRange</td><td><span>装备</span></td><td><span>近战装备组</span></td><td><span class="tag t-no">非情绪</span></td></tr>
+</table>
+
+<p>把"情绪"这一栏抽出来：<b>7 个标签里只有 2 个是情绪</b>，而这两个里还有一个（Calm）在黑板里没有对应键。真正能通过数据调整的情绪维度，实质上只剩 <b>1 个</b>。</p>
+
+<h2>四、黑板原文字段</h2>
+
+<p>从 <code>BlackBoard_Enemy</code> 解出的键名串（原文连写，未做任何拆分修饰）：</p>
+
+<pre>ActionSlotIndex  Anger  Fear  CenterOfMass  ContextLocation  Focus
+Surprise  GrenadeCount  InteractibleObject  InteractionTag  Action
+Joy  Sadness  MoveLocation  MyBornLocation  MyCombatRange
+MyCombatRangeMax  MyHealth  MyRangeToSpawn  MyState  MyTargetAimed
+MyWeaponFireMode  MyWeaponStatus  RandomGeneratedValue  RunEQS  Dynamic
+SelfActor  SelfLocation  Target  TargetBehaviour  TargetHealthStatus
+TargetHostility  <b>TargetIsVisible</b>  <b>TargetLocation</b>  TargetWeaponStatus
+Trust  Distrust  WaitTimeSeconds  Waypoint</pre>
+
+<p>情绪相关的键一共五个：</p>
+
+<div class="kv">
+<span>Anger（愤怒）</span><span class="good">在覆写表里有配置项</span>
+<span>Calm（平静）</span><span class="bad">黑板无此键，覆写表却有一行</span>
+<span>Fear（恐惧）</span><span>有键，无覆写入口</span>
+<span>Surprise（惊讶）</span><span>有键，无覆写入口</span>
+<span>Joy（喜悦）</span><span>有键，无覆写入口</span>
+<span>Sadness（悲伤）</span><span>有键，无覆写入口</span>
+</div>
+
+<p>另外注意：这张表里<b>没有 LastKnownLocation</b>（最后已知位置），只有 <code>TargetLocation</code> 和 <code>TargetIsVisible</code> 两个平级的键。这一条是投雷问题的根，单独写在<a href="ai-grenade.html">《AI 投雷与隔墙锁定》</a>里。</p>
+
+<h2>五、这套配置意味着什么</h2>
+
+<div class="card warn">
+<p><b>状态机有五个情绪输入，数据层只给了一个半开关。</b></p>
+<ul>
+<li>五情绪键（Anger/Fear/Surprise/Joy/Sadness）是给 C++ 状态机吃的；数据表能调的只有 Anger。</li>
+<li>没有 Fear 覆写，就意味着"胆小/谨慎"这一维度不能按角色区分——所有角色共用同一套默认恐惧参数。</li>
+<li>没有 Surprise / Joy 覆写，交火中的"被打了个措手不及""得手后的追击"同样无法按角色分化。</li>
+<li>结果就是：<b>角色差异主要来自角色表本身（装备组、巡逻方式），而不是情绪。</b>同一个 Guard 和同一个 Sniper，恐惧与惊讶的曲线是一样的。</li>
+</ul>
+</div>
+
+<p>再说 Calm 这一条。<code>Emotion.Calm</code> 在黑板上不存在对应键，只有两种解释：一是历史残留，情绪模型改过名字（Calm 被拆成 Anger 的低值区间）；二是这一行交给 C++ 里的硬编码字段处理，不经过黑板。两种解释都需要从代码层确认，数据层只能确认"覆写表与黑板对不上"这个事实本身。</p>
+
+<h2>六、边界：能证到什么，证不到什么</h2>
+
+<div class="kv">
+<span>能证</span><span>覆写表 7 标签 / 情绪仅 2 条；黑板 5 情绪键且无 Calm；角色表 20 位含 2 个炮位</span>
+<span>证不到</span><span>情绪阈值具体数值——在 C++ 里，不在资源包</span>
+<span>证不到</span><span>"参数被写错"——只能证"配置面极窄"，不能证"数值错误"</span>
+<span>不成立</span><span>"AI 没有情绪系统"——有，五个键都在，只是不给调</span>
+</div>
+
+<p>所以对外该说的是：<b>这不是"AI 没写情绪"，而是"写了五个、只接了俩、其中一个还接错了地方"。</b>这个结论站得住，不需要推测数值。</p>
+
+<h2>七、复核方法</h2>
+
+<div class="kv">
+<span>资源包</span><span><code>GZW\Content\Paks\GZW-WindowsClient.utoc</code></span>
+<span>导出工具</span><span><code>retoc.exe -a &lt;key&gt; get &lt;utoc&gt; &lt;chunk-id&gt; &lt;out.bin&gt;</code></span>
+<span>角色表</span><span><code>ai_bin/DT_AIRoles.bin</code>（1,582 B，标签串偏移 495）</span>
+<span>覆写表</span><span><code>ai_bin/DT_AIRoleOverride.bin</code>（864 B，标签串偏移 235）</span>
+<span>黑板</span><span><code>htn_bin/BlackBoard_Enemy.bin</code>（6,519 B，键名串偏移 505）</span>
+<span>提取脚本</span><span><code>extract_ai.py</code>（按 settings_index.csv 找 chunk id，再拉 bin）</span>
+</div>
+
+<p>自己复现的话，只要把上表的 bin 拉下来，用任意 strings 工具按偏移读，就能看到完全一致的标签串。这些文件都是 uasset 里的 DataTable / Blackboard，键名以明文 ASCII 存在，不加密。</p>
+
+<div class="q">数据指纹 GZWFP-20261207-01 · 本页结论由本地客户端资源包独立解析生成 · 数字与路径均可复核 · 未经许可禁止整体转载</div>
+
+</main>
+</body>
+</html>

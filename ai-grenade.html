@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 投雷与隔墙锁定 · 灰区战争 0.5.2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1214;--pane:#15191c;--card:#1b2125;--line:#2b3339;--txt:#d8dde0;--dim:#8a969e;--gold:#c8a24a;--green:#4a8f6a;--red:#b4574a}
+body{background:var(--bg);color:var(--txt);font:13.5px/1.75 "Microsoft YaHei","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-decoration:none}
+#top{position:sticky;top:0;z-index:9;height:50px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:#12171a}
+#top h1{font-size:14.5px;font-weight:600;color:#e8ecee;letter-spacing:.4px}
+#top .ver{font-size:11px;color:var(--dim);border:1px solid var(--line);padding:1px 7px;border-radius:9px}
+#top .back{margin-left:auto;font-size:11.5px;color:var(--gold);border:1px solid #3a3428;background:#1e262b;padding:4px 11px;border-radius:6px}
+#top .back:hover{background:#252f35}
+main{max-width:940px;margin:0 auto;padding:34px 26px 30px}
+h2{font-size:17px;font-weight:600;color:#f0f3f5;margin:38px 0 6px;padding-left:11px;border-left:3px solid var(--gold)}
+h2:first-child{margin-top:0}
+h3{font-size:14px;color:#dfe6ea;margin:20px 0 8px}
+p{margin:9px 0;color:#c9d1d6}
+.lead{color:var(--dim);font-size:12.5px;margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:14px 0}
+.card.key{border-color:#4a3a2c;background:#1d1a16}
+.card.ok{border-color:#2c4034;background:#161d1a}
+ul{margin:8px 0 8px 18px}
+li{margin:5px 0;color:#c9d1d6}
+li b{color:#f0f3f5;font-weight:600}
+.bad{color:var(--red)}
+.good{color:var(--green)}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}
+th{text-align:left;color:#8a969e;font-weight:500;font-size:11.5px;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line);background:#161b1e}
+td{padding:8px 10px;border-bottom:1px solid #222a2f;vertical-align:top}
+tr:hover td{background:#181e22}
+td.id{font-family:Consolas,Menlo,monospace;font-size:12px;color:#cfd8dd}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:#9fb0b8}
+.t-ok{border-color:#31543f;color:#6fbf8d;background:#152019}
+.t-no{border-color:#573427;color:#d4887a;background:#1e1614}
+code,pre{font-family:Consolas,Menlo,monospace}
+pre{background:#0b0e10;border:1px solid #20272c;border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:11.5px;line-height:1.8;color:#9fb2bb;margin:12px 0}
+pre b{color:#d3b06a;font-weight:400}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:12.5px;margin:10px 0}
+.kv span:first-child{color:#7d8b93}
+.flow{margin:18px 0 6px}
+.step{background:#161b1e;border:1px solid var(--line);border-radius:7px;padding:11px 14px;display:flex;align-items:baseline;gap:10px}
+.step.hl{border-color:#5c4630;background:#1e1a15}
+.step .n{color:var(--gold);font-size:11px;min-width:16px}
+.step .t{color:#e4eaed;font-size:12.5px;font-weight:600}
+.step .d{color:#7e8c94;font-size:11.5px;margin-left:auto;text-align:right}
+.arrow{text-align:center;color:#3d474d;font-size:11px;padding:4px 0}
+.q{color:#5d6b73;font-size:11.5px;border-top:1px solid #233029;padding-top:14px;margin-top:34px;letter-spacing:.04em}
+@media(max-width:640px){main{padding:22px 14px}.kv{grid-template-columns:1fr}.step .d{display:none}}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <h1>AI 投雷与隔墙锁定</h1><span class="ver">GZW 0.5.2.0</span>
+  <span class="ver" style="border-color:#3a3428;color:#b9a97a">数据层取证</span>
+  <a class="back" href="index.html">← 回数据台</a>
+</div>
+
+<main>
+
+<p class="lead">为什么躲进掩体也会被扔雷、为什么手雷像是扔不完、为什么 AI 还能叫炮。这篇不看观感，只看黑板与 HTN 里写死的东西。</p>
+
+<h2>一、一句话结论</h2>
+
+<div class="card key">
+<p><b>AI 的"看见"和"知道你在哪"是两套独立变量。</b>黑板里 <code>TargetLocation</code>（目标坐标）和 <code>TargetIsVisible</code>（目标是否可见）是两个平级的键，投雷目标的装饰器读的是坐标，不读可见性。所以只要服务端把你的位置写进坐标键——哪怕你在墙后、在洞里——投雷流程照样会被触发。</p>
+<p>另外，黑板里有 <code>GrenadeCount</code>（手雷计数），但投雷目标里看不到"数量不足则放弃"的门槛；炮击则连计数键都没有。这就是"无限雷"和"免费炮"的数据层解释。</p>
+</div>
+
+<h2>二、证据链</h2>
+
+<h3>① 黑板字段：有坐标，有可见性，没有"最后已知位置"</h3>
+
+<pre>ActionSlotIndex  Anger  Fear  CenterOfMass  ContextLocation  Focus
+Surprise  <b>GrenadeCount</b>  InteractibleObject  InteractionTag  Action
+Joy  Sadness  MoveLocation  MyBornLocation  MyCombatRange
+MyCombatRangeMax  MyHealth  MyRangeToSpawn  MyState  MyTargetAimed
+MyWeaponFireMode  MyWeaponStatus  RandomGeneratedValue  RunEQS  Dynamic
+SelfActor  SelfLocation  Target  TargetBehaviour  TargetHealthStatus
+TargetHostility  <b>TargetIsVisible</b>  <b>TargetLocation</b>  TargetWeaponStatus
+Trust  Distrust  WaitTimeSeconds  Waypoint</pre>
+
+<p>关键就三行：<b>有 <code>TargetLocation</code>、有 <code>TargetIsVisible</code>、没有 <code>LastKnownLocation</code></b>。正统做法应该是"看不见就退回最后已知位置"，这里没有这个键，等于系统不区分"实时看见"和"曾经看见"。</p>
+
+<h3>② HTN 战斗网络：装饰器读的是坐标</h3>
+
+<p><code>HTN_Combat.bin</code> 里能读到这些节点名：</p>
+
+<pre>HTNDecorator_Blackboard
+<b>HTNDecorator_LoSToLastTargetLocation</b>
+HTNDecorator_TimeSinceTargetEvent
+HTNNode_If / Optional / Parallel / Prefer / Sequence / SubNetwork
+HTNTask_FlashLightToggle / HTNTask_Injury / HTNTask_Shoot / <b>HTNTask_ThrowGrenade</b>
+……
+TargetIsVisible Is Set
+MyWeaponStatus Is Equal To Empty</pre>
+
+<p>注意那个装饰器名字：<code>LoSTo<b>Last</b>TargetLocation</code>。它的判定对象是"到目标坐标的视线"，而不是"目标当前是否可见"。旁边的 <code>TargetIsVisible Is Set</code> 是另一条独立条件，用在了别的地方（射击/手电那一支），并没有挂在投雷这一支上。</p>
+
+<h3>③ 投雷目标：一个干净的任务链，混进了一个手电</h3>
+
+<pre>HTN_CombatThrowGrenade  →  HTNTask_ThrowGrenade
+                        （同网络里还挂着 HTNTask_FlashLightToggle）
+路径：/Game/Gameplay/AI/HTN/Goals/HTN_CombatThrowGrenade</pre>
+
+<p>整个目标只有"扔手雷"这一个实际动作，<strong>没有任何计数门槛、没有"没雷了就退出"的分支</strong>——至少在这些可读的名字里没有。手电任务是复制父网络时带过来的残留，不影响判定，但能看出这个 Goal 是从 Combat 网络里剪出来的一小段。</p>
+
+<h3>④ 角色表：两个炮位，但黑板没有炮的计数</h3>
+
+<p><code>DT_AIRoles</code> 的 20 个角色里有 <code>AI.Role.Guard.Mortar</code> 和 <code>AI.Role.GuardBetter.Mortar</code>。<b>炮是写进角色表的</b>，不是传说。</p>
+
+<p>但黑板里手雷有 <code>GrenadeCount</code>，<b>炮击没有任何对应计数键</b>。手雷好歹有个计数字段（虽然投雷目标里没读它），炮击连个"还剩几发"的字段都没有。数据上看，这是"没有成本"的结构，不是"成本很低"。</p>
+
+<h2>三、把链条接起来</h2>
+
+<div class="flow">
+<div class="step"><span class="n">1</span><span class="t">服务端写入 TargetLocation</span><span class="d">你的坐标，无论可不可见</span></div>
+<div class="arrow">↓</div>
+<div class="step"><span class="n">2</span><span class="t">TargetIsVisible 独立更新</span><span class="d">可能为 false</span></div>
+<div class="arrow">↓</span>
+<div class="step hl"><span class="n">3</span><span class="t">HTNDecorator_LoSToLastTargetLocation 判定</span><span class="d">读坐标，不读可见性</span></div>
+<div class="arrow">↓</div>
+<div class="step hl"><span class="n">4</span><span class="t">HTN_CombatThrowGrenade 进入计划</span><span class="d">无计数门槛</span></div>
+<div class="arrow">↓</div>
+<div class="step"><span class="n">5</span><span class="t">HTNTask_ThrowGrenade 执行</span><span class="d">雷落在你坐标附近</span></div>
+</div>
+
+<p>于是你看到的现象就是：<b>躲进掩体、切断视线，AI 依然往你的位置扔雷。</b>不是它"作弊知道你在哪"，而是这套结构里"知道坐标"和"看得见"本来就是分开的两件事，而投雷只依赖前者。</p>
+
+<h2>四、三个边界，要分清</h2>
+
+<table>
+<tr><th style="width:150px">问题</th><th>数据层能证到什么</th></tr>
+<tr><td><span>隔墙投雷</span></td><td><span>坐标与可见性解耦，投雷装饰器读坐标。结构上成立，可复核。</span></td></tr>
+<tr><td><span>手雷扔不完</span></td><td><span>有 GrenadeCount 键，但可读的投雷目标里没有计数门槛。<span class="bad">计数怎么扣在 C++ 里，未证实</span>。</span></td></tr>
+<tr><td><span>AI 呼叫炮击</span></td><td><span>角色表有 2 个 Mortar 位；黑板<b>完全没有</b>炮击计数键。无成本这一点是结构性的。</span></td></tr>
+</table>
+
+<p>要诚实说明的地方：<b>情绪阈值、计数递减、炮击冷却这些都在 C++（二进制逻辑）里</b>，不在资源包里，所以我不能给出具体数值，也不能断言"参数写错了"。能断言的是结构：<b>投雷不看可见性、手雷有计数但目标不读、炮击没有计数。</b></p>
+
+<h2>五、为什么这看起来像"AI 没写完"</h2>
+
+<div class="card ok">
+<ul>
+<li>投雷 Goal 里混着 <code>HTNTask_FlashLightToggle</code> —— 剪网络时没清干净，典型的"复制粘贴派生"。</li>
+<li>情绪覆写表 7 个标签里情绪只有 2 条，其中 <code>Emotion.Calm</code> 在黑板上根本没有对应键（见<a href="ai-emotion.html">《AI 情绪系统诊断》</a>）。</li>
+<li>手雷有计数键却不在目标里用，炮击连键都没有 —— 两套"成本"设计不一致，像是不同阶段各自加的功能。</li>
+</ul>
+</div>
+
+<p>这些拼在一起，指向的不是"故意设计成耍赖"，而是<b>功能一层层堆上去、没有统一收口</b>。对人类玩家来说，感受是一样的：这不讲武德。</p>
+
+<h2>六、复核方法</h2>
+
+<div class="kv">
+<span>黑板</span><span><code>htn_bin/BlackBoard_Enemy.bin</code>（6,519 B，键名串偏移 505）</span>
+<span>战斗网络</span><span><code>htn_bin/HTN_Combat.bin</code>（4,814 B，节点名串偏移 295 与 4191）</span>
+<span>投雷目标</span><span><code>htn_bin/HTN_CombatThrowGrenade.bin</code>（814 B，串偏移 115）</span>
+<span>角色表</span><span><code>ai_bin/DT_AIRoles.bin</code>（1,582 B，串偏移 495）</span>
+<span>取包命令</span><span><code>retoc.exe -a &lt;key&gt; get GZW-WindowsClient.utoc &lt;chunk-id&gt; &lt;out.bin&gt;</code></span>
+</div>
+
+<p>所有键名、节点名都是 uasset 里的明文 ASCII，不加密。用任意 strings 工具按偏移读，得到的串和上面贴的一字不差。</p>
+
+<div class="q">数据指纹 GZWFP-20261207-01 · 本页结论由本地客户端资源包独立解析生成 · 数字与路径均可复核 · 未经许可禁止整体转载</div>
+
+</main>
+</body>
+</html>
