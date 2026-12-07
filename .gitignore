@@ -1,3 +1,6 @@
 ﻿指纹登记.json
 fp_embed.py
+pack.py
+analyze*.py
+fflate.umd.js
 *.png
